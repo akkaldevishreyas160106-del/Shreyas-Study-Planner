@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shreyas Study Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    /* Teal / Green-Bluish Hero Gradient matching reference */
+    .hero-gradient {
+      background: linear-gradient(120deg, #0f766e 0%, #0d9488 45%, #1d4ed8 100%);
+    }
+
+    /* iOS-Style Sliding Pill Toggle Switch (No Checkboxes Anywhere) */
+    .pill-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 52px;
+      height: 30px;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      flex-shrink: 0;
+      border: none;
+      padding: 0;
+    }
+    .pill-switch[aria-checked="true"] {
+      background-color: #0d9488;
+    }
+    .pill-switch .thumb {
+      position: absolute;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .pill-switch[aria-checked="true"] .thumb {
+      transform: translateX(22px);
+    }
+
+    /* iPhone-Style Draggable Slide to Wake Up Track */
+    .slide-track {
+      position: relative;
+      height: 56px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .slide-track.unlocked {
+      background: linear-gradient(90deg, #0f766e 0%, #0d9488 100%);
+    }
+    .slide-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(15,118,110,0.25) 0%, rgba(13,148,136,0.45) 100%);
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+    .slide-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      z-index: 10;
+      transition: left 0.2s ease;
+    }
+    .slide-thumb:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen">
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+
+    <!-- HERO HEADER -->
+    <header class="hero-gradient rounded-2xl p-5 sm:p-7 text-white shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide backdrop-blur-sm mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            TELANGANA STATE BOARD • CLASS 9 • JAN 1 – FEB 1, 2027
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Shreyas Study Tracker
+          </h1>
+          <p class="text-sm text-teal-50/90 mt-1">
+            Telugu (FL) • Hindi (SL) • English • Math • Physics • Biology • Social
+          </p>
+        </div>
+
+        <!-- Live Clock & Exam Countdown -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 text-center min-w-[110px]">
+            <div class="text-[10px] uppercase tracking-wider text-teal-100 font-semibold">Live Time</div>
+            <div id="liveClock" class="text-lg font-bold leading-tight">--:--</div>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 text-center min-w-[110px]">
+            <div class="text-[10px] uppercase tracking-wider text-teal-100 font-semibold">Exam In</div>
+            <div class="text-lg font-bold leading-tight"><span id="countdownDays">--</span> <span class="text-xs font-medium">days</span></div>
+          </div>
+          <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 transition rounded-xl px-4 py-2.5 text-sm font-semibold">
+            Print
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS + OVERALL PROGRESS -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl w-fit">
+        <button id="tab-daily" onclick="switchTab('daily')" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-teal-700 text-white shadow-sm">
+          Daily Planner &amp; Calendar
+        </button>
+        <button id="tab-syllabus" onclick="switchTab('syllabus')" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+          Full Syllabus (52)
+        </button>
+        <button id="tab-coach" onclick="switchTab('coach')" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+          Study Coach
+        </button>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="flex-1 min-w-[180px]">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-500 uppercase tracking-wide">Overall Syllabus</span>
+            <span id="overallProgressText" class="text-teal-700">0 / 52 (0%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="overallProgressBar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+        <button onclick="openResetModal()" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold transition">
+          Reset All
+        </button>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: DAILY PLANNER & CALENDAR                                  -->
+    <!-- ================================================================ -->
+    <section id="view-daily" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- LEFT COLUMN (Main Day Content) -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Selected Day Banner + 4:30 AM Wake Up Slider -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="selectedDayTitle" class="text-xl font-bold text-slate-900">Jan 1, 2027 (Friday)</h2>
+                <span id="selectedDayBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Holiday</span>
+              </div>
+              <p id="selectedDayNote" class="text-sm text-slate-600 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 self-start">
+              <span class="text-xs font-semibold text-slate-700">4:30 AM Wake-Up</span>
+              <button id="wakePillSwitch" class="pill-switch" role="switch" aria-checked="false" onclick="toggleWakeUp()">
+                <span class="thumb"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- iPhone-style Draggable Slide to Wake Up -->
+          <div id="slideTrack" class="slide-track">
+            <div id="slideFill" class="slide-fill"></div>
+            <div id="slideThumb" class="slide-thumb" aria-label="Slide to confirm 4:30 AM wake up">
+              <svg class="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+            <div id="slideLabel" class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-slate-600 pointer-events-none pl-8">
+              Slide to confirm you woke up at 4:30 AM
+            </div>
+          </div>
+        </div>
+
+        <!-- Day Study Targets (Zero Checkboxes — Sliding Switches Only) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Day Study Targets</h3>
+              <p class="text-xs text-slate-500">Slide each switch ON when you finish reading the chapter &amp; topics.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold">Auto-saved</span>
+          </div>
+          <div id="dayTargetsContainer" class="space-y-3"></div>
+        </div>
+
+        <!-- Time-by-Time Daily Routine Timeline -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Daily Routine Timeline</h3>
+              <p class="text-xs text-slate-500">Exact schedule from 4:30 AM wake-up to 10:00 PM sleep.</p>
+            </div>
+            <span id="timelineProgressText" class="text-xs font-bold text-teal-700">0 / 0 Done</span>
+          </div>
+          <div id="timelineContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (Pomodoro Timer + Calendar) -->
+      <div class="lg:col-span-4 space-y-5">
+
+        <!-- Pomodoro Timer Widget -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <svg class="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+              </svg>
+              Pomodoro Timer
+            </h3>
+            <span id="pomoStatus" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">Ready</span>
+          </div>
+
+          <!-- Presets -->
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <button id="preset-25" onclick="setPomoPreset(25, 5)" class="py-2 rounded-xl text-xs font-semibold bg-teal-700 text-white transition">
+              25m / 5m Break
+            </button>
+            <button id="preset-45" onclick="setPomoPreset(45, 10)" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              45m / 10m Break
+            </button>
+          </div>
+
+          <!-- Display -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl py-6 text-center mb-4">
+            <div id="pomoPhaseLabel" class="text-[11px] font-bold uppercase tracking-widest text-teal-700 mb-1">Focus Session</div>
+            <div id="pomoDisplay" class="text-5xl font-extrabold text-slate-900 tabular-nums">25:00</div>
+          </div>
+
+          <!-- Controls -->
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <button id="pomoStartBtn" onclick="togglePomo()" class="col-span-2 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition shadow-sm">
+              Start Focus
+            </button>
+            <button onclick="resetPomo()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+              Reset
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+            <span>Switch phase:</span>
+            <div class="space-x-2">
+              <button onclick="switchPomoPhase('focus')" class="font-semibold text-teal-700 hover:underline">Focus</button>
+              <span>•</span>
+              <button onclick="switchPomoPhase('break')" class="font-semibold text-slate-600 hover:underline">Break</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Calendar (Jan 1 – Feb 1, 2027) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">Study Calendar</h3>
+            <span class="text-xs font-semibold text-teal-700">Jan 1 – Feb 1</span>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-4 gap-2"></div>
+          <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>Woke up</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Holiday</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Exam Day</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: FULL SYLLABUS TRACKER (52 CHAPTERS)                       -->
+    <!-- ================================================================ -->
+    <section id="view-syllabus" class="hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Complete Class 9 Syllabus (52 Chapters)</h2>
+            <p class="text-sm text-slate-500">Slide any switch ON as you complete each chapter.</p>
+          </div>
+          <div id="subjectFilterBar" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="subjectSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-5"></div>
+        <div id="syllabusList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: SHREYAS STUDY COACH                                       -->
+    <!-- ================================================================ -->
+    <section id="view-coach" class="hidden">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Shreyas Study Coach</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Type any question from your Class 9 syllabus and get a clear, step-by-step explanation.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold w-fit">Instant Explanations</span>
+        </div>
+
+        <!-- Quick Prompt Chips -->
+        <div class="flex flex-wrap gap-2 py-3 border-b border-slate-100">
+          <button onclick="askQuick('Explain Real Numbers (Math Ch 1) simply')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">Math: Real Numbers</button>
+          <button onclick="askQuick('Explain Laws of Motion (Physics Ch 2)')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">Physics: Laws of Motion</button>
+          <button onclick="askQuick('Explain Cell Structure & Functions (Bio Ch 1)')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">Biology: Cell Structure</button>
+          <button onclick="askQuick('Explain Question Tags & Narration rules in English')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">English: Question Tags</button>
+          <button onclick="askQuick('Give me a quick study tip for Telugu 1st Language')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">Telugu FL Tips</button>
+          <button onclick="askQuick('How do I remember Social Chapters 16 to 19?')" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition">Social Memory Tip</button>
+        </div>
+
+        <!-- Chat History -->
+        <div id="coachMessages" class="flex-1 overflow-y-auto py-4 space-y-3" style="max-height: 400px;">
+          <div class="flex justify-start">
+            <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-800 leading-relaxed">
+              Hi Shreyas! I’m your Study Coach for Class 9. Ask me about any chapter, formula, diagram, English grammar topic, Hindi lesson, or Telugu (1st Language) concept and I’ll explain it simply for you.
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Form -->
+        <form id="coachForm" onsubmit="handleCoachSubmit(event)" class="pt-3 border-t border-slate-200 flex gap-2">
+          <input id="coachInput" type="text" placeholder="Ask a doubt (e.g., Explain Ohm's Law, Narration rules, Polynomials...)" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition shadow-sm">
+            Ask
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No confirm()/alert()) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Reset All Progress?</h3>
+      <p class="text-sm text-slate-600 mb-5">This will turn OFF all wake-up switches, timeline items, and completed chapters.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cancel</button>
+        <button onclick="confirmResetAll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg max-w-sm">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA: COMPLETE 52-CHAPTER CLASS 9 SYLLABUS (7 SUBJECTS)
+    // =========================================================================
+    const STORAGE_KEY = 'shreyas_study_tracker_v3';
+
+    const SUBJECTS = ['All', 'Social', 'Math', 'Physics', 'Telugu', 'Biology', 'Hindi', 'English'];
+
+    const CHAPTERS = [
+      // Social (11 chapters: 1, 2, 3, 6, 8, 9, 12, 16, 17, 18, 19)
+      { id: 'soc-1', subject: 'Social', code: 'Ch 1', title: 'Our Earth', topics: ['Origin of Earth', 'Latitudes & Longitudes', 'Internal structure'], action: 'Draw Earth grid & mark equator/tropics.' },
+      { id: 'soc-2', subject: 'Social', code: 'Ch 2', title: 'The Natural Realms of the Earth', topics: ['Lithosphere', 'Plates & earthquakes', 'Volcanoes'], action: 'Summarize 4 realms in a table.' },
+      { id: 'soc-3', subject: 'Social', code: 'Ch 3', title: 'Hydrosphere', topics: ['Hydrological cycle', 'Ocean relief', 'Salinity & currents'], action: 'Sketch water cycle diagram.' },
+      { id: 'soc-6', subject: 'Social', code: 'Ch 6', title: 'Agriculture in India', topics: ['Kharif/Rabi/Zaid', 'Green Revolution', 'Major crops'], action: 'List crop regions on India map.' },
+      { id: 'soc-8', subject: 'Social', code: 'Ch 8', title: 'Service Activities in India', topics: ['Tertiary sector', 'IT & banking', 'Employment trends'], action: 'Write 5 key differences vs primary sector.' },
+      { id: 'soc-9', subject: 'Social', code: 'Ch 9', title: 'Credit in the Financial System', topics: ['Formal vs informal loans', 'SHGs', 'RBI role'], action: 'List pros/cons of bank loans.' },
+      { id: 'soc-12', subject: 'Social', code: 'Ch 12', title: 'Changing Cultural Traditions in Europe', topics: ['Renaissance', 'Humanism', 'Printing press'], action: 'Make timeline of 5 key events.' },
+      { id: 'soc-16', subject: 'Social', code: 'Ch 16', title: 'Impact of Colonialism in India', topics: ['Forest laws', 'Tribal revolts', 'Industrial decline'], action: 'Note 3 major impacts with examples.' },
+      { id: 'soc-17', subject: 'Social', code: 'Ch 17', title: 'Expansion of Democracy', topics: ['Libya & Myanmar', 'Citizen struggles', 'Voting rights'], action: 'Compare both countries in 2 columns.' },
+      { id: 'soc-18', subject: 'Social', code: 'Ch 18', title: 'Democracy: An Evolving Idea', topics: ['Universal adult franchise', 'Political equality', 'Challenges'], action: 'Practice 4-mark short answers.' },
+      { id: 'soc-19', subject: 'Social', code: 'Ch 19', title: 'Human Rights and Fundamental Rights', topics: ['6 Fundamental Rights', 'Right to Education', 'NHRC'], action: 'Memorize all 6 rights in order.' },
+
+      // Math (7 chapters: 1, 6, 7, 9, 10, 12, 14)
+      { id: 'math-1', subject: 'Math', code: 'Ch 1', title: 'Real Numbers', topics: ['Rational & irrational', 'Rationalising denominator', 'Laws of exponents'], action: 'Solve 10 textbook examples.' },
+      { id: 'math-6', subject: 'Math', code: 'Ch 6', title: 'Linear Equations in Two Variables', topics: ['Standard form ax+by+c=0', 'Finding solutions', 'Graphing lines'], action: 'Plot 3 equations on graph sheet.' },
+      { id: 'math-7', subject: 'Math', code: 'Ch 7', title: 'Triangles', topics: ['Congruence rules (SAS, ASA, SSS, RHS)', 'Properties of isosceles triangles'], action: 'Practice 4 proof problems.' },
+      { id: 'math-9', subject: 'Math', code: 'Ch 9', title: 'Statistics', topics: ['Mean, median, mode', 'Grouped frequency table'], action: 'Compute mean/median for 5 sets.' },
+      { id: 'math-10', subject: 'Math', code: 'Ch 10', title: 'Surface Areas and Volumes', topics: ['Cylinder, cone, sphere, hemisphere formulas'], action: 'Write formula sheet & solve 6 sums.' },
+      { id: 'math-12', subject: 'Math', code: 'Ch 12', title: 'Circles', topics: ['Chords & perpendiculars', 'Cyclic quadrilaterals', 'Angle subtended'], action: 'Draw & prove 2 main theorems.' },
+      { id: 'math-14', subject: 'Math', code: 'Ch 14', title: 'Probability', topics: ['Experimental probability', 'Dice, coin, card problems'], action: 'Solve 12 quick word problems.' },
+
+      // Physics (8 chapters: 2, 3, 4, 5, 6, 7, 9, 10)
+      { id: 'phy-2', subject: 'Physics', code: 'Ch 2', title: 'Laws of Motion', topics: ['Newton’s 3 laws', 'Momentum & conservation', 'Impulse'], action: 'Solve 5 numericals on F = ma.' },
+      { id: 'phy-3', subject: 'Physics', code: 'Ch 3', title: 'Is Matter Pure?', topics: ['Mixtures vs compounds', 'Solutions & colloids', 'Separation methods'], action: 'List separation technique uses.' },
+      { id: 'phy-4', subject: 'Physics', code: 'Ch 4', title: 'Atoms and Molecules', topics: ['Laws of chemical combination', 'Mole concept', 'Chemical formulae'], action: 'Practice 10 formula-writing sums.' },
+      { id: 'phy-5', subject: 'Physics', code: 'Ch 5', title: 'What is Inside the Atom?', topics: ['Thomson, Rutherford, Bohr models', 'Valency & isotopes'], action: 'Draw Bohr shells for elements 1–18.' },
+      { id: 'phy-6', subject: 'Physics', code: 'Ch 6', title: 'Chemical Reactions & Equations', topics: ['Balancing equations', 'Types of reactions'], action: 'Balance 10 chemical equations.' },
+      { id: 'phy-7', subject: 'Physics', code: 'Ch 7', title: 'Reflection of Light at Curved Surfaces', topics: ['Concave/convex mirror ray diagrams', 'Mirror formula'], action: 'Draw all 6 concave ray diagrams.' },
+      { id: 'phy-9', subject: 'Physics', code: 'Ch 9', title: 'Floating Bodies', topics: ['Density & relative density', 'Archimedes’ principle', 'Buoyancy'], action: 'Solve 5 density numericals.' },
+      { id: 'phy-10', subject: 'Physics', code: 'Ch 10', title: 'Work and Energy', topics: ['Work done (W=Fs)', 'KE & PE', 'Power & conservation'], action: 'Derive KE formula & solve 5 sums.' },
+
+      // Telugu First Language (6 chapters: 1, 2, 3, 4, 6, 12)
+      { id: 'tel-1', subject: 'Telugu', code: 'Ch 1', title: 'ధర్మార్జునులు (Lesson 1)', topics: ['పద్య భావం', 'కవి పరిచయం', 'ప్రతిపదార్థం'], action: 'Read poems & write summary.' },
+      { id: 'tel-2', subject: 'Telugu', code: 'Ch 2', title: 'నేనెరిగిన బూర్గుల (Lesson 2)', topics: ['జీవిత విశేషాలు', 'ప్రశ్నలు-జవాబులు', 'పదజాలం'], action: 'Practice 4-mark answers.' },
+      { id: 'tel-3', subject: 'Telugu', code: 'Ch 3', title: 'వలసకూలీ (Lesson 3)', topics: ['గేయం భావం', 'కవి పరిచయం', 'అలంకారాలు'], action: 'Memorize key stanzas.' },
+      { id: 'tel-4', subject: 'Telugu', code: 'Ch 4', title: 'రంగాచార్యతో ముఖాముఖి (Lesson 4)', topics: ['ముఖాముఖి ముఖ్యాంశాలు', 'సమాసాలు', 'సంధులు'], action: 'Revise grammar examples & Q&A.' },
+      { id: 'tel-6', subject: 'Telugu', code: 'Ch 6', title: 'ఉద్యమస్ఫూర్తి (Lesson 6)', topics: ['ప్రధాన భావం', 'స్వీయరచన', 'ప్రశ్నలు'], action: 'Write 2 essay-type answers.' },
+      { id: 'tel-12', subject: 'Telugu', code: 'Ch 12', title: 'తిక్కన / పాఠం 12', topics: ['భావం', 'వ్యాకరణాంశాలు', 'పర్యాయపదాలు'], action: 'Revise key grammar & Q&A.' },
+
+      // Biology (10 chapters: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11)
+      { id: 'bio-1', subject: 'Biology', code: 'Ch 1', title: 'Cell: Structure and Functions', topics: ['Plant vs animal cell', 'Organelles & functions'], action: 'Draw & label both cells.' },
+      { id: 'bio-2', subject: 'Biology', code: 'Ch 2', title: 'Plant Tissues', topics: ['Meristematic & permanent tissues', 'Xylem & phloem'], action: 'Make flowchart of plant tissues.' },
+      { id: 'bio-3', subject: 'Biology', code: 'Ch 3', title: 'Animal Tissues', topics: ['Epithelial, connective, muscular, nervous'], action: 'List location & function table.' },
+      { id: 'bio-4', subject: 'Biology', code: 'Ch 4', title: 'Plasma Membrane', topics: ['Diffusion & osmosis', 'Hyper/hypo/isotonic'], action: 'Draw osmosis experiment diagram.' },
+      { id: 'bio-5', subject: 'Biology', code: 'Ch 5', title: 'Diversity in Living Organisms', topics: ['5-kingdom classification', 'Plant & animal phyla'], action: 'Write key feature per phylum.' },
+      { id: 'bio-6', subject: 'Biology', code: 'Ch 6', title: 'Sense Organs', topics: ['Eye, ear, nose, tongue, skin structure'], action: 'Label human eye & ear diagrams.' },
+      { id: 'bio-7', subject: 'Biology', code: 'Ch 7', title: 'Animal Behaviour', topics: ['Instinct, imprinting, conditioning, imitation'], action: 'Write 1 example per behaviour.' },
+      { id: 'bio-8', subject: 'Biology', code: 'Ch 8', title: 'Challenges in Improving Agricultural Products', topics: ['Crop rotation', 'Manures vs fertilizers', 'Bio-control'], action: 'List 5 sustainable farming tips.' },
+      { id: 'bio-9', subject: 'Biology', code: 'Ch 9', title: 'Adaptations in Different Ecosystems', topics: ['Desert, aquatic, mangrove adaptations'], action: 'Compare camel/cactus/fish features.' },
+      { id: 'bio-11', subject: 'Biology', code: 'Ch 11', title: 'Biogeochemical Cycles', topics: ['Water, carbon, nitrogen, oxygen cycles'], action: 'Draw nitrogen cycle clearly.' },
+
+      // Hindi Second Language (5 chapters: 6, 7, 8, 9, 12)
+      { id: 'hin-6', subject: 'Hindi', code: 'Ch 6', title: 'पाठ 6', topics: ['सारांश', 'कवि/लेखक परिचय', 'प्रश्न-उत्तर'], action: 'Read lesson & note hard words.' },
+      { id: 'hin-7', subject: 'Hindi', code: 'Ch 7', title: 'पाठ 7', topics: ['मुख्य भाव', 'व्याकरण', 'विलोम/पर्यायवाची'], action: 'Practice 5 short answers.' },
+      { id: 'hin-8', subject: 'Hindi', code: 'Ch 8', title: 'पाठ 8', topics: ['कहानी/कविता सारांश', 'मुहावरे'], action: 'Write key summary in 8 lines.' },
+      { id: 'hin-9', subject: 'Hindi', code: 'Ch 9', title: 'पाठ 9', topics: ['व्याकरण (समास/कारक)', 'प्रश्नोत्तर'], action: 'Revise grammar worksheet.' },
+      { id: 'hin-12', subject: 'Hindi', code: 'Ch 12', title: 'पाठ 12', topics: ['सारांश', 'पत्र लेखन / निबंध अभ्यास'], action: 'Write 1 practice letter.' },
+
+      // English (5 units: Unit 4 to Unit 8 + Grammar/Discourses)
+      { id: 'eng-4', subject: 'English', code: 'Unit 4', title: 'Environment + Narration & Description', topics: ['Reading passages', 'Narration', 'Description'], action: 'Practice 1 narration & 1 description.' },
+      { id: 'eng-5', subject: 'English', code: 'Unit 5', title: 'Disasters + Question Tags', topics: ['Unit comprehension', 'Question Tags rules'], action: 'Solve 15 question tag exercises.' },
+      { id: 'eng-6', subject: 'English', code: 'Unit 6', title: 'Freedom + Message & Invitation', topics: ['Unit themes', 'Message format', 'Invitation format'], action: 'Draft 1 message & 1 invitation.' },
+      { id: 'eng-7', subject: 'English', code: 'Unit 7', title: 'Theatre + In-clauses & Phrasal Conjunctions', topics: ['In-clauses', 'Phrasal conjunctions'], action: 'Write 10 example sentences.' },
+      { id: 'eng-8', subject: 'English', code: 'Unit 8', title: 'Travel & Tourism + Newspaper Report', topics: ['Reading & vocab', 'Newspaper Report format'], action: 'Write 1 full newspaper report.' }
+    ];
+
+    // =========================================================================
+    // 2. DAILY SCHEDULE (JAN 1 – FEB 1, 2027)
+    // =========================================================================
+    const SCHEDULE = {
+      '2027-01-01': { slot1: 'math-1', slot2: 'phy-2', isHoliday: true, note: 'Holiday (Daisy Farm Resort): Leaving at 9:00 AM! Finish Math Ch 1 and Physics Ch 2 early before you leave.' },
+      '2027-01-02': { slot1: 'bio-1', slot2: 'soc-1', note: 'Draw Cell diagrams and revise Our Earth.' },
+      '2027-01-03': { slot1: 'tel-1', slot2: 'eng-4', isSunday: true, note: 'Sunday (No School): Extra morning & afternoon time for Telugu Lesson 1 poems & English Narration/Description.' },
+      '2027-01-04': { slot1: 'math-6', slot2: 'phy-3', note: 'Linear equations graphs & Is Matter Pure?' },
+      '2027-01-05': { slot1: 'bio-2', slot2: 'soc-2', note: 'Plant tissues flowchart & Natural Realms.' },
+      '2027-01-06': { slot1: 'hin-6', slot2: 'soc-3', note: 'Hindi Ch 6 & Hydrosphere water cycle.' },
+      '2027-01-07': { slot1: 'math-7', slot2: 'phy-4', note: 'Triangles congruence & Atoms/Molecules.' },
+      '2027-01-08': { slot1: 'bio-3', slot2: 'tel-2', note: 'Animal tissues & Telugu Lesson 2.' },
+      '2027-01-09': { slot1: 'eng-5', slot2: 'soc-6', note: 'English Question Tags & Agriculture in India.' },
+      '2027-01-10': { slot1: 'math-9', slot2: 'phy-5', isSunday: true, note: 'Sunday (No School): Deep practice on Statistics mean/median/mode & Atomic structure.' },
+      '2027-01-11': { slot1: 'bio-4', slot2: 'hin-7', note: 'Plasma membrane osmosis & Hindi Ch 7.' },
+      '2027-01-12': { slot1: 'soc-8', slot2: 'tel-3', note: 'Service activities & Telugu Lesson 3.' },
+      '2027-01-13': { slot1: 'math-10', slot2: 'phy-6', note: 'Surface Areas & Volumes + Chemical Equations.' },
+      '2027-01-14': { slot1: 'bio-5', slot2: 'eng-6', note: 'Diversity in living organisms & Message/Invitation.' },
+      '2027-01-15': { slot1: 'soc-9', slot2: 'hin-8', note: 'Credit in financial system & Hindi Ch 8.' },
+      '2027-01-16': { slot1: 'math-12', slot2: 'phy-7', note: 'Circles theorems & Mirror ray diagrams.' },
+      '2027-01-17': { slot1: 'bio-6', slot2: 'tel-4', isSunday: true, note: 'Sunday (No School): Draw eye/ear diagrams carefully & revise Telugu Lesson 4 grammar.' },
+      '2027-01-18': { slot1: 'soc-12', slot2: 'eng-7', note: 'Renaissance in Europe & In-clauses/Phrasal conjunctions.' },
+      '2027-01-19': { slot1: 'math-14', slot2: 'phy-9', note: 'Probability sums & Floating Bodies numericals.' },
+      '2027-01-20': { slot1: 'bio-7', slot2: 'soc-16', note: 'Animal behaviour & Impact of Colonialism.' },
+      '2027-01-21': { slot1: 'phy-10', slot2: 'tel-6', note: 'Work & Energy + Telugu Lesson 6.' },
+      '2027-01-22': { slot1: 'bio-8', slot2: 'hin-9', note: 'Improving agriculture & Hindi Ch 9.' },
+      '2027-01-23': { slot1: 'soc-17', slot2: 'eng-8', note: 'Expansion of Democracy & Newspaper Report.' },
+      '2027-01-24': { slot1: 'bio-9', slot2: 'soc-18', isSunday: true, note: 'Sunday (No School): Detailed revision of Adaptations & Democracy Evolving Idea.' },
+      '2027-01-25': { slot1: 'bio-11', slot2: 'soc-19', note: 'Biogeochemical cycles & Fundamental Rights.' },
+      '2027-01-26': { slot1: 'tel-12', slot2: 'hin-12', note: 'Final syllabus chapters! All 52 chapters complete.' },
+      '2027-01-27': { slot1: null, slot2: null, isRevision: true, note: 'Revision Day 1: Math Formula Sheet & Physics Numericals.' },
+      '2027-01-28': { slot1: null, slot2: null, isRevision: true, note: 'Revision Day 2: Biology Diagrams & Social Map Pointing.' },
+      '2027-01-29': { slot1: null, slot2: null, isRevision: true, note: 'Revision Day 3: Telugu FL, Hindi SL & English Grammar Discourses.' },
+      '2027-01-30': { slot1: null, slot2: null, isRevision: true, note: 'Revision Day 4: Full Mock Test & Weak-Area Review.' },
+      '2027-01-31': { slot1: null, slot2: null, isSunday: true, isRevision: true, note: 'Sunday (No School) • Final Calm Review: Light recap, pack hall ticket & sleep early!' },
+      '2027-02-01': { slot1: null, slot2: null, isExam: true, note: 'EXAM DAY! Stay calm, read questions carefully, and do your very best, Shreyas!' }
+    };
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT (localStorage)
+    // =========================================================================
+    let state = loadState();
+    let selectedDate = '2027-01-01';
+    let currentFilter = 'All';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { completed: {}, wakeUps: {}, timeline: {} };
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getChapter(id) { return CHAPTERS.find(c => c.id === id) || null; }
+
+    function formatDateLong(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+        month: 'short', day: 'numeric', year: 'numeric', weekday: 'long'
+      });
+    }
+    function formatDateShort(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+    }
+
+    // =========================================================================
+    // 4. TABS & HUD
+    // =========================================================================
+    function switchTab(tab) {
+      ['daily', 'syllabus', 'coach'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-teal-700 text-white shadow-sm';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+      if (tab === 'syllabus') renderSyllabus();
+    }
+
+    function updateHUD() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-IN', {
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+      const exam = new Date(2027, 1, 1, 0, 0, 0);
+      const diff = Math.max(0, Math.ceil((exam - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById('countdownDays').textContent = diff;
+    }
+
+    function updateOverallProgress() {
+      const done = CHAPTERS.filter(c => state.completed[c.id]).length;
+      const pct = Math.round((done / CHAPTERS.length) * 100);
+      document.getElementById('overallProgressText').textContent = `${done} / ${CHAPTERS.length} (${pct}%)`;
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 5. DAILY TIMELINE & RENDERING
+    // =========================================================================
+    function buildDailyTimeline(dateStr) {
+      const dayData = SCHEDULE[dateStr] || {};
+      const ch1 = dayData.slot1 ? getChapter(dayData.slot1) : null;
+      const ch2 = dayData.slot2 ? getChapter(dayData.slot2) : null;
+
+      // Special Jan 1, 2027 Holiday (Daisy Farm Resort, leaving at 9:00 AM)
+      if (dateStr === '2027-01-01') {
+        return [
+          { id: 't1', time: '4:30 AM – 4:45 AM', title: 'Wake Up & Freshen Up', desc: 'Drink water, stretch lightly, and switch ON your 4:30 AM Wake-Up Switch.', tag: 'Wake' },
+          { id: 't2', time: '4:45 AM – 6:15 AM', title: `Morning Study 1: ${ch1.subject} (${ch1.code})`, desc: `Read: ${ch1.title}. Topics: ${ch1.topics.join('; ')}. Action: ${ch1.action}`, tag: 'Study 1' },
+          { id: 't3', time: '6:15 AM – 7:45 AM', title: `Morning Study 2: ${ch2.subject} (${ch2.code})`, desc: `Read: ${ch2.title}. Topics: ${ch2.topics.join('; ')}. Action: ${ch2.action}`, tag: 'Study 2' },
+          { id: 't4', time: '7:45 AM – 9:00 AM', title: 'Breakfast & Get Ready', desc: 'Pack and get ready to leave for Daisy Farm Resort.', tag: 'Holiday' },
+          { id: 't5', time: '9:00 AM Onwards', title: 'Daisy Farm Resort Trip', desc: 'Enjoy your holiday! Both study targets are already done.', tag: 'Trip' },
+          { id: 't6', time: '9:15 PM – 10:00 PM', title: 'Dinner & Sleep', desc: 'Return, rest well, and sleep by 10:00 PM for tomorrow.', tag: 'Sleep' }
+        ];
+      }
+
+      // Special Sunday (No School) Timetable
+      if (dayData.isSunday) {
+        const s1Title = ch1 ? `Morning Deep Study 1: ${ch1.subject} (${ch1.code})` : 'Morning Revision Block 1';
+        const s1Desc = ch1 ? `Read: ${ch1.title}. Topics: ${ch1.topics.join('; ')}. Action: ${ch1.action}` : dayData.note;
+        const s2Title = ch2 ? `Morning Deep Study 2: ${ch2.subject} (${ch2.code})` : 'Morning Revision Block 2';
+        const s2Desc = ch2 ? `Read: ${ch2.title}. Topics: ${ch2.topics.join('; ')}. Action: ${ch2.action}` : 'Revise key formulas, diagrams, and definitions.';
+        return [
+          { id: 't1', time: '4:30 AM – 4:45 AM', title: 'Wake Up & Freshen Up', desc: 'Drink water, stretch lightly, and switch ON your 4:30 AM Wake-Up Switch.', tag: 'Wake' },
+          { id: 't2', time: '4:45 AM – 6:30 AM', title: s1Title, desc: s1Desc, tag: 'Study 1' },
+          { id: 't3', time: '6:30 AM – 7:00 AM', title: 'Morning Break & Walk', desc: 'Rest your eyes, drink water, and stretch.', tag: 'Break' },
+          { id: 't4', time: '7:00 AM – 8:45 AM', title: s2Title, desc: s2Desc, tag: 'Study 2' },
+          { id: 't5', time: '8:45 AM – 10:00 AM', title: 'Bath, Breakfast & Relax', desc: 'No school today! Have a relaxed Sunday breakfast.', tag: 'Holiday' },
+          { id: 't6', time: '10:00 AM – 12:00 PM', title: 'Weekly Revision & Practice', desc: 'Revise this week’s Math sums, Physics numericals, and diagrams.', tag: 'Revision' },
+          { id: 't7', time: '12:00 PM – 4:00 PM', title: 'Lunch & Free Rest Time', desc: 'Recharge, rest, and enjoy your Sunday afternoon.', tag: 'Holiday' },
+          { id: 't8', time: '4:00 PM – 5:30 PM', title: 'Evening Quick Test / Self-Quiz', desc: 'Write 2–3 short answers or solve 1 practice worksheet.', tag: 'Practice' },
+          { id: 't9', time: '5:30 PM – 9:15 PM', title: 'Relax / Family Time', desc: 'Unwind and prepare your bag for Monday school.', tag: 'Free Time' },
+          { id: 't10', time: '9:15 PM – 9:45 PM', title: 'Dinner & Wind Down', desc: 'Have dinner and relax.', tag: 'Dinner' },
+          { id: 't11', time: '9:45 PM – 10:00 PM', title: 'Plan Monday & Quick Recap', desc: 'Skim tomorrow’s two chapters before bed.', tag: 'Recap' },
+          { id: 't12', time: '10:00 PM', title: 'Sleep', desc: 'Sleep on time for 4:30 AM tomorrow.', tag: 'Sleep' }
+        ];
+      }
+
+      const slot1Title = ch1 ? `Morning Study 1: ${ch1.subject} (${ch1.code})` : (dayData.isExam ? 'Exam Morning Warm-Up' : 'Revision Block 1');
+      const slot1Desc = ch1 ? `Read: ${ch1.title}. Topics: ${ch1.topics.join('; ')}.` : dayData.note;
+      const slot2Title = ch2 ? `Morning Study 2: ${ch2.subject} (${ch2.code})` : (dayData.isExam ? 'Exam Readiness Check' : 'Revision Block 2');
+      const slot2Desc = ch2 ? `Read: ${ch2.title}. Topics: ${ch2.topics.join('; ')}.` : 'Revise key formulas, diagrams, and definitions.';
+
+      return [
+        { id: 't1', time: '4:30 AM – 4:45 AM', title: 'Wake Up & Freshen Up', desc: 'Drink water, stretch, and turn ON your Wake-Up Switch.', tag: 'Wake' },
+        { id: 't2', time: '4:45 AM – 6:00 AM', title: slot1Title, desc: slot1Desc, tag: 'Study 1' },
+        { id: 't3', time: '6:00 AM – 7:15 AM', title: slot2Title, desc: slot2Desc, tag: 'Study 2' },
+        { id: 't4', time: '7:15 AM – 7:30 AM', title: 'Get Ready', desc: 'Freshen up and dress for school.', tag: 'Routine' },
+        { id: 't5', time: '7:30 AM – 8:00 AM', title: 'Breakfast & Leave for School', desc: 'Have breakfast and reach school by 8:00 AM.', tag: 'School' },
+        { id: 't6', time: '8:00 AM – 5:30 PM', title: 'School Hours', desc: 'Pay attention in class & note doubts for tuition.', tag: 'School' },
+        { id: 't7', time: '5:30 PM – 6:00 PM', title: 'Rest & Get Ready for Tuition', desc: 'Quick snack, freshen up, and leave for tuition.', tag: 'Routine' },
+        { id: 't8', time: '6:00 PM – 9:15 PM', title: 'Tuition Classes', desc: 'Practice problems & clarify school doubts.', tag: 'Tuition' },
+        { id: 't9', time: '9:15 PM – 9:45 PM', title: 'Dinner & Wind Down', desc: 'Have dinner and relax.', tag: 'Dinner' },
+        { id: 't10', time: '9:45 PM – 10:00 PM', title: 'Quick Night Recap', desc: 'Review today’s two chapters for 10–15 minutes.', tag: 'Recap' },
+        { id: 't11', time: '10:00 PM', title: 'Sleep', desc: 'Sleep on time to wake up fresh at 4:30 AM.', tag: 'Sleep' }
+      ];
+    }
+
+    function selectDate(dateStr) {
+      selectedDate = dateStr;
+      renderDay();
+      renderCalendar();
+    }
+
+    function renderDay() {
+      const data = SCHEDULE[selectedDate];
+      document.getElementById('selectedDayTitle').textContent = formatDateLong(selectedDate);
+      document.getElementById('selectedDayNote').textContent = data.note || '';
+
+      const badge = document.getElementById('selectedDayBadge');
+      if (data.isExam) {
+        badge.textContent = 'Exam Day';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800';
+      } else if (data.isSunday) {
+        badge.textContent = 'Sunday • Holiday';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+      } else if (data.isHoliday) {
+        badge.textContent = 'Holiday';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+      } else if (data.isRevision) {
+        badge.textContent = 'Revision';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800';
+      } else {
+        badge.textContent = 'Study Day';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800';
+      }
+
+      // Sync wake-up switch & slider
+      const isAwake = !!state.wakeUps[selectedDate];
+      document.getElementById('wakePillSwitch').setAttribute('aria-checked', String(isAwake));
+      syncSliderUI(isAwake);
+
+      // Day Study Targets
+      const targetsEl = document.getElementById('dayTargetsContainer');
+      const ids = [data.slot1, data.slot2].filter(Boolean);
+      if (!ids.length) {
+        targetsEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600">${data.note}</div>`;
+      } else {
+        targetsEl.innerHTML = ids.map(id => {
+          const ch = getChapter(id);
+          const done = !!state.completed[id];
+          return `
+            <div class="p-4 rounded-xl border ${done ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-white'} flex items-start justify-between gap-4 transition">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[11px] font-bold">${ch.subject} • ${ch.code}</span>
+                  <h4 class="font-bold text-slate-900 text-sm sm:text-base ${done ? 'line-through text-slate-500' : ''}">${ch.title}</h4>
+                </div>
+                <p class="text-xs text-slate-600"><span class="font-semibold text-slate-700">Topics:</span> ${ch.topics.join(' • ')}</p>
+                <p class="text-xs text-teal-700 font-medium">Action: ${ch.action}</p>
+              </div>
+              <button class="pill-switch mt-1" role="switch" aria-checked="${done}" onclick="toggleChapter('${id}')">
+                <span class="thumb"></span>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Timeline
+      const timeline = buildDailyTimeline(selectedDate);
+      const dayTimeState = state.timeline[selectedDate] || {};
+      const doneCount = timeline.filter(t => dayTimeState[t.id]).length;
+      document.getElementById('timelineProgressText').textContent = `${doneCount} / ${timeline.length} Done`;
+
+      document.getElementById('timelineContainer').innerHTML = timeline.map(item => {
+        const done = !!dayTimeState[item.id];
+        return `
+          <div class="p-3.5 rounded-xl border ${done ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-slate-50/40'} flex items-center justify-between gap-3 transition">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                <span class="text-xs font-bold text-teal-700">${item.time}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 text-[10px] font-semibold">${item.tag}</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900 ${done ? 'line-through text-slate-500' : ''}">${item.title}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${item.desc}</div>
+            </div>
+            <button class="pill-switch" role="switch" aria-checked="${done}" onclick="toggleTimelineItem('${item.id}')">
+              <span class="thumb"></span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleWakeUp() {
+      const next = !state.wakeUps[selectedDate];
+      state.wakeUps[selectedDate] = next;
+      saveState();
+      renderDay();
+      renderCalendar();
+      if (next) {
+        toast(`4:30 AM Wake-Up confirmed for ${formatDateShort(selectedDate)}!`);
+      } else {
+        toast('Wake-Up switch turned OFF.');
+      }
+    }
+
+    function toggleChapter(id) {
+      state.completed[id] = !state.completed[id];
+      saveState();
+      updateOverallProgress();
+      renderDay();
+      if (!document.getElementById('view-syllabus').classList.contains('hidden')) renderSyllabus();
+      const ch = getChapter(id);
+      toast(`${ch.subject} ${ch.code} marked ${state.completed[id] ? 'Complete' : 'Incomplete'}`);
+    }
+
+    function toggleTimelineItem(itemId) {
+      if (!state.timeline[selectedDate]) state.timeline[selectedDate] = {};
+      state.timeline[selectedDate][itemId] = !state.timeline[selectedDate][itemId];
+      saveState();
+      renderDay();
+    }
+
+    // Draggable iPhone-Style Slide to Wake Up
+    function syncSliderUI(isUnlocked) {
+      const track = document.getElementById('slideTrack');
+      const thumb = document.getElementById('slideThumb');
+      const fill = document.getElementById('slideFill');
+      const label = document.getElementById('slideLabel');
+      if (isUnlocked) {
+        track.classList.add('unlocked');
+        thumb.style.left = `calc(100% - 52px)`;
+        fill.style.width = '100%';
+        label.textContent = 'Woke up at 4:30 AM • Confirmed ✓';
+        label.className = 'absolute inset-0 flex items-center justify-center text-sm font-semibold text-white pointer-events-none pr-8';
+      } else {
+        track.classList.remove('unlocked');
+        thumb.style.left = '4px';
+        fill.style.width = '0%';
+        label.textContent = 'Slide to confirm you woke up at 4:30 AM';
+        label.className = 'absolute inset-0 flex items-center justify-center text-sm font-semibold text-slate-600 pointer-events-none pl-8';
+      }
+    }
+
+    (function initSlider() {
+      const track = document.getElementById('slideTrack');
+      const thumb = document.getElementById('slideThumb');
+      const fill = document.getElementById('slideFill');
+      let dragging = false, startX = 0;
+
+      function start(e) {
+        if (state.wakeUps[selectedDate]) return;
+        dragging = true;
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        thumb.style.transition = 'none';
+      }
+      function move(e) {
+        if (!dragging) return;
+        const x = e.touches ? e.touches[0].clientX : e.clientX;
+        const maxLeft = track.clientWidth - 52;
+        const nextLeft = Math.max(4, Math.min(maxLeft, 4 + (x - startX)));
+        thumb.style.left = `${nextLeft}px`;
+        fill.style.width = `${Math.round(((nextLeft - 4) / (maxLeft - 4)) * 100)}%`;
+      }
+      function end() {
+        if (!dragging) return;
+        dragging = false;
+        thumb.style.transition = 'left 0.2s ease';
+        const maxLeft = track.clientWidth - 52;
+        const currentLeft = parseFloat(thumb.style.left) || 4;
+        if (currentLeft > maxLeft * 0.72) {
+          state.wakeUps[selectedDate] = true;
+          saveState();
+          renderDay();
+          renderCalendar();
+          toast('4:30 AM Wake-Up unlocked! Have a productive day!');
+        } else {
+          syncSliderUI(false);
+        }
+      }
+      thumb.addEventListener('mousedown', start);
+      thumb.addEventListener('touchstart', start, { passive: true });
+      window.addEventListener('mousemove', move);
+      window.addEventListener('touchmove', move, { passive: true });
+      window.addEventListener('mouseup', end);
+      window.addEventListener('touchend', end);
+    })();
+
+    // =========================================================================
+    // 6. CALENDAR
+    // =========================================================================
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = Object.keys(SCHEDULE).map(dateStr => {
+        const d = SCHEDULE[dateStr];
+        const isSelected = dateStr === selectedDate;
+        const isAwake = !!state.wakeUps[dateStr];
+        const label = dateStr.startsWith('2027-02') ? `Feb ${Number(dateStr.slice(8))}` : `Jan ${Number(dateStr.slice(8))}`;
+        let dot = '';
+        if (d.isExam) dot = '<span class="w-2 h-2 rounded-full bg-indigo-500"></span>';
+        else if (d.isHoliday || d.isSunday) dot = '<span class="w-2 h-2 rounded-full bg-amber-400"></span>';
+        else if (isAwake) dot = '<span class="w-2 h-2 rounded-full bg-teal-500"></span>';
+
+        return `
+          <button onclick="selectDate('${dateStr}')" class="p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+            isSelected
+              ? 'bg-teal-700 border-teal-700 text-white shadow-sm'
+              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-teal-400'
+          }">
+            <span class="text-xs font-bold">${label}</span>
+            <div class="h-2 flex items-center">${dot}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. FULL SYLLABUS TRACKER
+    // =========================================================================
+    function renderSyllabus() {
+      document.getElementById('subjectFilterBar').innerHTML = SUBJECTS.map(sub => `
+        <button onclick="setFilter('${sub}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          currentFilter === sub
+            ? 'bg-teal-700 text-white'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${sub}</button>
+      `).join('');
+
+      document.getElementById('subjectSummaryGrid').innerHTML = SUBJECTS.slice(1).map(sub => {
+        const list = CHAPTERS.filter(c => c.subject === sub);
+        const done = list.filter(c => state.completed[c.id]).length;
+        const pct = Math.round((done / list.length) * 100);
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-800">${sub}</div>
+            <div class="text-[11px] text-teal-700 font-semibold mt-0.5">${done}/${list.length} (${pct}%)</div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-1.5 overflow-hidden">
+              <div class="h-full bg-teal-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const filtered = currentFilter === 'All' ? CHAPTERS : CHAPTERS.filter(c => c.subject === currentFilter);
+      document.getElementById('syllabusList').innerHTML = filtered.map(ch => {
+        const done = !!state.completed[ch.id];
+        return `
+          <div class="p-4 rounded-xl border ${done ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-bold">${ch.subject} • ${ch.code}</span>
+                <span class="text-sm font-bold text-slate-900 ${done ? 'line-through text-slate-500' : ''}">${ch.title}</span>
+              </div>
+              <div class="text-xs text-slate-500">${ch.topics.join(' • ')}</div>
+            </div>
+            <button class="pill-switch" role="switch" aria-checked="${done}" onclick="toggleChapter('${ch.id}')">
+              <span class="thumb"></span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFilter(sub) {
+      currentFilter = sub;
+      renderSyllabus();
+    }
+
+    // =========================================================================
+    // 8. POMODORO TIMER
+    // =========================================================================
+    let pomoFocusMin = 25, pomoBreakMin = 5, pomoPhase = 'focus', pomoSeconds = 25 * 60, pomoTimer = null;
+
+    function formatPomo(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    function updatePomoUI() {
+      document.getElementById('pomoDisplay').textContent = formatPomo(pomoSeconds);
+      document.getElementById('pomoPhaseLabel').textContent = pomoPhase === 'focus' ? 'Focus Session' : 'Break Time';
+      document.getElementById('pomoStartBtn').textContent = pomoTimer ? 'Pause' : (pomoPhase === 'focus' ? 'Start Focus' : 'Start Break');
+      document.getElementById('pomoStatus').textContent = pomoTimer ? 'Running' : 'Ready';
+    }
+    function setPomoPreset(focusM, breakM) {
+      clearInterval(pomoTimer); pomoTimer = null;
+      pomoFocusMin = focusM; pomoBreakMin = breakM; pomoPhase = 'focus';
+      pomoSeconds = focusM * 60;
+      document.getElementById('preset-25').className = focusM === 25 ? 'py-2 rounded-xl text-xs font-semibold bg-teal-700 text-white transition' : 'py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('preset-45').className = focusM === 45 ? 'py-2 rounded-xl text-xs font-semibold bg-teal-700 text-white transition' : 'py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      updatePomoUI();
+    }
+    function switchPomoPhase(phase) {
+      clearInterval(pomoTimer); pomoTimer = null;
+      pomoPhase = phase;
+      pomoSeconds = (phase === 'focus' ? pomoFocusMin : pomoBreakMin) * 60;
+      updatePomoUI();
+    }
+    function togglePomo() {
+      if (pomoTimer) {
+        clearInterval(pomoTimer); pomoTimer = null;
+        updatePomoUI();
+        return;
+      }
+      pomoTimer = setInterval(() => {
+        if (pomoSeconds > 0) {
+          pomoSeconds--;
+          updatePomoUI();
+        } else {
+          clearInterval(pomoTimer); pomoTimer = null;
+          toast(pomoPhase === 'focus' ? 'Focus session complete! Take a short break.' : 'Break over! Time to focus again.');
+          switchPomoPhase(pomoPhase === 'focus' ? 'break' : 'focus');
+        }
+      }, 1000);
+      updatePomoUI();
+    }
+    function resetPomo() {
+      switchPomoPhase(pomoPhase);
+    }
+
+    // =========================================================================
+    // 9. STUDY COACH (BUILT-IN INSTANT EXPLANATIONS)
+    // =========================================================================
+    function addCoachMsg(text, isUser = false) {
+      const box = document.getElementById('coachMessages');
+      const wrap = document.createElement('div');
+      wrap.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      wrap.innerHTML = `<div class="max-w-[85%] rounded-2xl ${isUser ? 'rounded-tr-sm bg-teal-700 text-white' : 'rounded-tl-sm bg-slate-50 border border-slate-200 text-slate-800'} px-4 py-3 text-sm leading-relaxed whitespace-pre-line">${text}</div>`;
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getInstantAnswer(q) {
+      const s = q.toLowerCase();
+      if (s.includes('real number')) return 'Math Ch 1 – Real Numbers:\n• Rational numbers can be written as p/q (q ≠ 0).\n• Irrational numbers (like √2, √3, π) have non-terminating, non-repeating decimals.\n• To rationalise 1/√a, multiply top & bottom by √a.\n• Key Exponent Rules: aᵐ × aⁿ = aᵐ⁺ⁿ, (aᵐ)ⁿ = aᵐⁿ, a⁰ = 1.';
+      if (s.includes('motion') || s.includes('newton')) return 'Physics Ch 2 – Laws of Motion:\n1. 1st Law (Inertia): An object stays at rest or constant velocity unless a net force acts on it.\n2. 2nd Law: F = m × a (Momentum p = m × v).\n3. 3rd Law: Every action has an equal and opposite reaction.';
+      if (s.includes('cell')) return 'Biology Ch 1 – Cell Structure:\n• Nucleus: Control centre (DNA).\n• Mitochondria: Powerhouse (ATP energy).\n• Chloroplast (plants only): Photosynthesis.\n• Cell Wall (plants only): Rigid protection outside the plasma membrane.';
+      if (s.includes('question tag') || s.includes('narration')) return 'English Grammar:\n• Question Tags: Positive sentence → negative tag ("She studies well, doesn’t she?"). Negative sentence → positive tag.\n• Narration (Direct → Indirect): Change pronouns, shift tense one step back (is → was, can → could), and update time words (today → that day).';
+      if (s.includes('telugu')) return 'Telugu First Language Study Tip:\n1. Read each poem aloud twice and underline కవి పరిచయం.\n2. Write every పద్యం భావం in 4–5 simple sentences.\n3. Practice సంధులు, సమాసాలు, and అలంకారాలు for 15 minutes daily.';
+      if (s.includes('social')) return 'Social Chapters 16–19 Memory Tip:\n• Ch 16 (Colonialism): Forest laws + Tribal revolts.\n• Ch 17 (Expansion of Democracy): Libya & Myanmar case studies.\n• Ch 18 (Evolving Idea): Voting rights & equality.\n• Ch 19 (Fundamental Rights): Memorize all 6 rights as a checklist.';
+      if (s.includes('ohm')) return 'Ohm’s Law: V = I × R (Voltage = Current × Resistance). Current through a conductor is directly proportional to potential difference at constant temperature.';
+      return `Good question, Shreyas! Here is a quick 3-step way to master "${q}":\n1. Read the main definition or formula from your textbook once and underline keywords.\n2. Write it down once in your own words with one simple example.\n3. Solve 2–3 short questions from that topic to lock it into memory.\n\n(Try asking about Real Numbers, Laws of Motion, Cell Structure, Question Tags, Narration, Telugu, or Social!)`;
+    }
+
+    function askQuick(text) {
+      document.getElementById('coachInput').value = text;
+      handleCoachSubmit(new Event('submit'));
+    }
+
+    function handleCoachSubmit(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('coachInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      addCoachMsg(q, true);
+      setTimeout(() => addCoachMsg(getInstantAnswer(q), false), 250);
+    }
+
+    // =========================================================================
+    // 10. RESET MODAL & TOAST
+    // =========================================================================
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+    function confirmResetAll() {
+      state = { completed: {}, wakeUps: {}, timeline: {} };
+      saveState();
+      closeResetModal();
+      updateOverallProgress();
+      renderDay();
+      renderCalendar();
+      renderSyllabus();
+      toast('All progress has been reset.');
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // 11. INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateOverallProgress();
+      renderCalendar();
+      renderDay();
+      updatePomoUI();
+      updateHUD();
+      setInterval(updateHUD, 1000);
+    });
+  </script>
+</body>
+</html>
